@@ -1,0 +1,11 @@
+'use strict';
+let goalSpotPlayer=null,goalSpotStart=-Infinity,introCrowdBus=null,introCrowdToken=0;
+function goalSpotActive(){return !!goalSpotPlayer&&!championshipActive&&iceActive&&((state==='play'&&faceoffTimer>3)||(state==='final'&&cinematicMode==='postgame'))&&performance.now()-goalSpotStart<2800}
+const showGoal=announceGoal;announceGoal=function(side,scorer,own){goalSpotPlayer=icePlayers.find(p=>p.side===side&&String(p.number)===String(scorer?.number))||icePlayers.filter(p=>p.side===side&&p.role!=='goalie').sort((a,b)=>distance(a,puck)-distance(b,puck))[0];goalSpotStart=performance.now();showGoal(side,scorer,own)};
+const showCamera=hrCamera;hrCamera=function(aspect){if(!goalSpotActive()||cinematicMode!=='goal')return showCamera(aspect);let p=goalSpotPlayer,x=(p.x-280)/10,z=(p.y-740)/10,t=(performance.now()-goalSpotStart)/1000;return{eye:[x+Math.sin(t*.65)*20,23,z+32],at:[x,4,z],fov:aspect<1?68:52}};
+function stopIntroCrowd(){introCrowdToken++;if(introCrowdBus){let bus=introCrowdBus;introCrowdBus=null;try{bus.gain.setTargetAtTime(.001,audioCtx.currentTime,.03);setTimeout(()=>{try{bus.disconnect()}catch{}},160)}catch{}}}
+function startIntroCrowd(seconds){stopIntroCrowd();let token=introCrowdToken,run=()=>{if(token!==introCrowdToken||cinematicMode!=='pregame'||!arenaAudioReady())return;let t=audioCtx.currentTime,b=audioCtx.createGain();introCrowdBus=b;b.gain.value=.8;b.connect(arenaSfxBus);crowdLayer(b,t,Math.max(1,seconds),780,.32,.25);crowdLayer(b,t,Math.max(1,seconds),1600,.22,.3);for(let at of [0,4,8])if(at<seconds-1){crowdLayer(b,t+at,Math.min(2.5,seconds-at),1000,.42,.12);for(let j=0;j<5;j++)audioNoise(b,t+at+j*.18,.06,2600,.09)}};if(audioCtx?.state==='running')run();else audioCtx?.resume().then(run).catch(()=>{})}
+const showPresentation=displayPresentation;displayPresentation=function(mode,seconds){showPresentation(mode,seconds);if(mode==='pregame')startIntroCrowd(seconds)};
+const showFinish=finishPresentation;finishPresentation=function(){if(cinematicMode==='pregame')stopIntroCrowd();showFinish()};$('hrSkip').onclick=finishPresentation;
+const showMenu=mainMenu;mainMenu=function(){goalSpotPlayer=null;stopIntroCrowd();showMenu()};
+const showMute=$('soundToggle').onclick;$('soundToggle').onclick=()=>{showMute();if(muted)stopIntroCrowd()};

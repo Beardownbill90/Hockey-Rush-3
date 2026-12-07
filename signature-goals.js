@@ -1,0 +1,10 @@
+'use strict';
+const signatureNames=['Rush Hour','Motor City Ignition','Pine Canopy','Northern Frost','Knightfall','Harbor Beacon','Foundry Furnace','Thunder Strike','Neon Surge','Orbital Sweep','Firebird Rising','Crown Jewels','Wrangler Stampede','Comet Trail','Sound Wave','Voodoo Glow','Starburst','Breaker Wave','Golden Gate Glow','Summit Aurora','Ace of Lights','Heatwave','Alpine Flash','Wolf Moon','Forge Sparks','Claw Marks','Steel Beam','Speedway','Wing Sweep','Guardian Shield','Tidal Wave','Storm Front'];
+let goalSignatureStart=-Infinity,goalSignatureSide=-1;
+function signatureGoal(){let id=broadcastTeam(Math.max(0,goalSignatureSide)).id,brand=teamBrand(id),n=Math.max(0,Math.trunc(id)||0);return {name:signatureNames[n%32],primary:brand.primary,secondary:brand.secondary,pattern:n%8,variant:Math.floor(n/8)%4}}
+function signatureGoalActive(){return iceActive&&!championshipActive&&goalSignatureSide>=0&&performance.now()-goalSignatureStart<2600&&((state==='play'&&faceoffTimer>3)||(state==='final'&&cinematicMode==='postgame'))}
+const signatureAnnounce=announceGoal;announceGoal=function(side,scorer,own){goalSignatureSide=side;goalSignatureStart=performance.now();signatureAnnounce(side,scorer,own)};
+const signatureScore=scoreGoal;scoreGoal=function(side){signatureScore(side);if(cinematicMode==='goal'){$('hrPresTitle').textContent=signatureGoal().name.toUpperCase();$('hrPresMeta').textContent=broadcastTeam(side).name+' · '+($('goalScorer').textContent||'GOAL');$('hrSkip').textContent='SKIP CELEBRATION'}$('arenaLED').style.setProperty('--led-color',signatureGoal().primary)};
+const signatureNew=newMatch;newMatch=function(){goalSignatureSide=-1;goalSignatureStart=-Infinity;signatureNew()};
+const signatureMenu=mainMenu;mainMenu=function(){goalSignatureSide=-1;goalSignatureStart=-Infinity;signatureMenu()};
+const signatureDraw=draw;draw=function(){let active=signatureGoalActive(),led=$('arenaLED');if(active){let q=signatureGoal();led.style.setProperty('--signature-angle',(q.pattern*22.5+q.variant*9)+'deg');led.style.setProperty('--signature-fan',(q.variant+2)*8+'px');led.style.setProperty('--signature-secondary',q.secondary)}signatureDraw()};
